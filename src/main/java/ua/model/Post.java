@@ -9,14 +9,14 @@ public class Post {
     private String content;
     private LocalDate postDate;
 
-    public Post(User user, String content, String postDate) {
+    public Post(User user, String content, LocalDate postDate) {
         if(user==null || content==null){
             throw new IllegalArgumentException("User and content cannot be null");
         }
 
         this.user = user;
         this.content = content;
-        this.postDate = LocalDate.parse(postDate);
+        this.postDate = postDate;
     }
     public User getUser() {
         return user;

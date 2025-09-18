@@ -1,44 +1,78 @@
 import ua.model.Post;
-import ua.util.PostUtils;
 import ua.model.User;
+import ua.model.Comment;
+import ua.model.FriendRequest;
+import ua.util.PostUtils;
+import ua.util.CommentUtils;
+import ua.util.FriendRequestUtils;
 
 import java.time.LocalDate;
 
-public class Main{
+public class Main {
     public static void main(String[] args) {
 
-        // 1️⃣ Створюємо користувачів
-        User user1 = new User("Ivan", "ivan@example.com", LocalDate.now());
-        User user2 = new User("Anna", "anna@example.com", LocalDate.now());
+        // --- USERS ---
+        User user1 = new User("Ivan", "ivan@example.com",LocalDate.of(2025,9,16));
+        User user2 = new User("Anna", "anna@example.com", LocalDate.of(2025,9,16));
 
         System.out.println("Users:");
         System.out.println(user1);
         System.out.println(user2);
 
-        // 2️⃣ Створюємо пости
-        Post post1 = new Post(user1, "Hello world!", "2025-09-16");
-        Post post2 = new Post(user2, "This is my first post","2025-09-16");
+        // --- POSTS ---
+        Post post1 = new Post(user1, "Hello world!", LocalDate.of(2025,9,16));
+        Post post2 = new Post(user2, "This is my first post", LocalDate.of(2025,9,16));
 
         System.out.println("\nPosts:");
         System.out.println(post1);
         System.out.println(post2);
 
-        // 3️⃣ Перевірка форматування і валідації через PostUtils
+        // --- POST UTILS ---
         String formattedName = PostUtils.formatName("  ivan  ");
         System.out.println("\nFormatted name: " + formattedName);
+        //System.out.println("Valid content check for post2: " + PostUtils.isValidContent(post2.getContent()));
 
-
-        // 4️⃣ Демонстрація сеттерів і валідації
+        // Перевірка сеттера з помилкою
         try {
-            post1.setContent("");  // invalid content
+            post1.setContent("");  // invalid
         } catch (IllegalArgumentException e) {
             System.out.println("Caught exception for invalid post content: " + e.getMessage());
         }
 
-        // 5️⃣ equals і hashCode
-        Post anotherPost = new Post(user1, "Hello world!", "2025-09-16");
+        // equals & hashCode
+        Post anotherPost = new Post(user1, "Hello world!", LocalDate.of(2025,9,16));
         System.out.println("\npost1 equals anotherPost? " + post1.equals(anotherPost));
-        System.out.println("post1 hashCode: " + post1.hashCode());
-        System.out.println("anotherPost hashCode: " + anotherPost.hashCode());
+
+        // --- COMMENTS ---
+        Comment comment1 = new Comment("Post1", user2, "Nice post!", LocalDate.now());
+        Comment comment2 = new Comment("Post1", user1, "Thanks!", LocalDate.now().minusDays(10));
+
+        System.out.println("\nComments:");
+        System.out.println(comment1);
+        System.out.println(comment2);
+
+        // --- COMMENT UTILS ---
+        System.out.println("\nComment1 is recent? " + CommentUtils.isRecent(comment1));
+        System.out.println("Comment2 is recent? " + CommentUtils.isRecent(comment2));
+        System.out.println("Comment1 valid length? " + CommentUtils.isValidLength(comment1, 3, 50));
+        System.out.println("Formatted comment1: " + CommentUtils.format(comment1));
+
+        // --- FRIEND REQUESTS ---
+        FriendRequest request = new FriendRequest(user1, user2, LocalDate.now(), "Let's be friends!");
+
+        System.out.println("\nFriendRequest:");
+        System.out.println(request);
+
+        // --- FRIEND REQUEST UTILS ---
+        System.out.println("\nFriendRequest is active? " + FriendRequestUtils.isActive(request));
+        System.out.println("FriendRequest not self? " + FriendRequestUtils.isNotSelfRequest(user1, user2));
+        System.out.println("Formatted request: " + FriendRequestUtils.format(request));
+
+        // Перевірка помилкових даних
+        try {
+            new FriendRequest(user1, user1, LocalDate.now(), "Self request"); // не можна самому собі
+        } catch (IllegalArgumentException e) {
+            System.out.println("Caught exception for invalid FriendRequest: " + e.getMessage());
+        }
     }
 }
