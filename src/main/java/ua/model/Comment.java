@@ -1,65 +1,27 @@
 package ua.model;
 
 import ua.util.CommentUtils;
-
 import java.time.LocalDate;
 
-public class Comment{
-    private String post;
-    private ua.model.User user;
-    private String comment;
-    private LocalDate commentDate;
-
-    public Comment(String post, User user, String comment,  LocalDate commentDate){
-        if(post==null || user==null || comment==null){
-        throw new IllegalArgumentException("Post or User is null");
+public record Comment(
+        String post,
+        User user,
+        String comment,
+        LocalDate commentDate
+) {
+    public Comment {
+        if (post == null || user == null) {
+            throw new IllegalArgumentException("Post or User is null");
         }
-        this.post = post;
-        this.user = user;
-        this.comment = comment;
-        this.commentDate = commentDate;
-    }
-
-    public String getPost() {
-        return post;
-    }
-    public void setPost(String post) {
-        if(post==null){
-            throw new IllegalArgumentException("Post is null");
+        if (comment == null || comment.length() < 3 || comment.length() > 300) {
+            throw new IllegalArgumentException("Comment must be 3..300 chars");
         }
-        this.post = post;
-    }
-
-    public User getUser() {
-        return user;
-    }
-
-    public void setUser(User user) {
-        if(user==null){
-            throw new IllegalArgumentException("User is null");
+        if (commentDate != null && !CommentUtils.isRecent(commentDate)) {
+            System.out.println("⚠️ Comment is older than 7 days");
         }
-        this.user = user;
     }
 
-    public String getComment() {
-        return comment;
-    }
-
-    public void setComment(String comment) {
-        if(comment==null){
-            throw new IllegalArgumentException("Comment is null");
-        }
-        this.comment = comment;
-    }
-    public LocalDate getCommentDate() {
-        return commentDate;
-    }
-    public void setCommentDate(LocalDate commentDate) {
-        this.commentDate = commentDate;
-    }
-
-    @Override
-    public String toString() {
-        return "Comment { Post="+ post + "user=" + user + ", content=" + comment + ", postDate=" + commentDate + '}';
+    public static Comment create(String post, User user, String comment) {
+        return new Comment(post, user, comment, LocalDate.now());
     }
 }

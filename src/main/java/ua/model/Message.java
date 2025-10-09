@@ -55,12 +55,19 @@ public class Message {
         this.content = content;
     }
 
+    public enum MessagesStatus{
+        SENT,
+        DELIVERED,
+        READ
+    }
     public LocalDate getSendDate() {
         return sendDate;
     }
     public void setSendDate(LocalDate sendDate) {
         this.sendDate = sendDate;
     }
+
+
 
     @Override
     public String toString() {

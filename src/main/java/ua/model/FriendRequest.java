@@ -66,6 +66,13 @@ public class  FriendRequest {
         this.content = content;
     }
 
+    public enum FriendRequestStatus{
+        PENDING,
+        ACCEPTED,
+        DECLINED,
+        CANCELED
+    }
+
     @Override
     public String toString() {
         return "Sender" + sender + "receiver" + receiver + "sendDate" + sendDate + "content" + content;

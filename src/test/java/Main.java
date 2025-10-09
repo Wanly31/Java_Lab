@@ -52,9 +52,8 @@ public class Main {
         System.out.println(comment2);
 
         // --- COMMENT UTILS ---
-        System.out.println("\nComment1 is recent? " + CommentUtils.isRecent(comment1));
-        System.out.println("Comment2 is recent? " + CommentUtils.isRecent(comment2));
-        System.out.println("Comment1 valid length? " + CommentUtils.isValidLength(comment1, 3, 50));
+        System.out.println("\nComment1 is recent? " + CommentUtils.isRecent(comment1.commentDate()));
+        System.out.println("Comment2 is recent? " + CommentUtils.isRecent(comment2.commentDate()));
         System.out.println("Formatted comment1: " + CommentUtils.format(comment1));
 
         // --- FRIEND REQUESTS ---
@@ -63,10 +62,37 @@ public class Main {
         System.out.println("\nFriendRequest:");
         System.out.println(request);
 
+
         // --- FRIEND REQUEST UTILS ---
         System.out.println("\nFriendRequest is active? " + FriendRequestUtils.isActive(request));
         System.out.println("FriendRequest not self? " + FriendRequestUtils.isNotSelfRequest(user1, user2));
         System.out.println("Formatted request: " + FriendRequestUtils.format(request));
+
+        FriendRequest.FriendRequestStatus requestStatus = FriendRequest.FriendRequestStatus.PENDING;
+        switch (requestStatus) {
+            case PENDING:
+                System.out.println("The friend request is pending.");
+                break;
+            case ACCEPTED:
+                System.out.println("The friend request has been accepted.");
+                break;
+            case DECLINED:
+                System.out.println("The friend request has been declined.");
+                break;
+            case CANCELED:
+                System.out.println("The friend request was canceled.");
+                break;
+        }
+
+        FriendRequest.FriendRequestStatus requestStatus1 = FriendRequest.FriendRequestStatus.CANCELED;
+        String message = switch (requestStatus1) {
+            case PENDING -> "Pending request...";
+            case ACCEPTED -> "Accepted request!";
+            case DECLINED -> "Declined request!";
+            case CANCELED -> "Canceled request.";
+        };
+        System.out.println("Switch expression message: " + message);
+
 
         // Перевірка помилкових даних
         try {
