@@ -17,7 +17,7 @@ public record Comment(
             throw new IllegalArgumentException("Comment must be 3..300 chars");
         }
         if (commentDate != null && !CommentUtils.isRecent(commentDate)) {
-            System.out.println("⚠️ Comment is older than 7 days");
+            System.out.println("Comment is older than 7 days");
         }
     }
 

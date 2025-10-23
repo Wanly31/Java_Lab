@@ -5,6 +5,9 @@ import ua.model.FriendRequest;
 import ua.util.PostUtils;
 import ua.util.CommentUtils;
 import ua.util.FriendRequestUtils;
+import ua.exceptions.InvalidDataException;
+import  ua.service.FileReaderService;
+import java.util.List;
 
 import java.time.LocalDate;
 
@@ -99,6 +102,19 @@ public class Main {
             new FriendRequest(user1, user1, LocalDate.now(), "Self request"); // не можна самому собі
         } catch (IllegalArgumentException e) {
             System.out.println("Caught exception for invalid FriendRequest: " + e.getMessage());
+        }
+
+        FileReaderService fileReaderService = new FileReaderService();
+
+        try {
+            String path = Main.class.getClassLoader().getResource("user.txt").getPath();
+            List<User> users = fileReaderService.readUsersFromFile(path);
+            System.out.println("Users from file:");
+            for (User user : users) {
+                System.out.println(user);
+            }
+        } catch (InvalidDataException e) {
+            System.out.println("Error reading users: " + e.getMessage());
         }
     }
 }
