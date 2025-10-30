@@ -3,9 +3,7 @@ package ua.repository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * Generic repository for managing collections of objects
@@ -142,6 +140,21 @@ public class GenericReppository<T> {
         logger.info("Cleared repository. Removed {} {} items", sizeBefore, entityType);
     }
 
+
+    //Add sort by identity
+    public void sortByIdentity(boolean asc){
+        items.sort(Comparator.comparing(identityExtractor::extractIdentity));
+        if (!asc){
+            Collections.reverse(items);
+        }
+        logger.info("Sorted {} by identity in {} order", entityType, asc? "ascendending" : "descending");
+    }
+
+    public void sortByIdentity(String order){
+        boolean asc = !"desc".equalsIgnoreCase(order);
+        logger.debug("sortByIdentity called with order: '{}', interpreted as: {}", order, asc ? "ascending" : "descending");
+        sortByIdentity(asc);
+    }
     List<T> getItemsForTesting() {
         return items;
     }
