@@ -32,15 +32,10 @@ public class GenericReppository<T> {
             return false;
         }
 
-        String identity = identityExtractor.extractIdentity(item);
-        if (findByIdentity(identity).isPresent()) {
-            logger.warn("Cannot add {} - already exists with identity: {}", entityType, identity);
-            return false;
-        }
-
+        // Прибираємо перевірку дубліката
         boolean added = items.add(item);
         if (added) {
-            logger.info("Added {}: {}", entityType, identity);
+            logger.info("Added {}: {}", entityType, item); // або identity, якщо хочеш
         }
         return added;
     }

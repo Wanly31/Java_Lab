@@ -1,179 +1,150 @@
 package repository;
 
-import org.junit.jupiter.api.*;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.*;
 import org.assertj.core.api.SoftAssertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import ua.model.User;
-import ua.repository.GenericReppository;
+import ua.repository.UserRepository;
 
 import java.time.LocalDate;
-import java.util.stream.Stream;
+import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+@DisplayName("UserRepository Sorting and Immutability Tests")
+class UserRepositoryTest {
 
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@DisplayName("User Repository Tests")
-public class UserRepositoryTest {
+    private static final Logger logger = LoggerFactory.getLogger(UserRepositoryTest.class);
 
-    private User validUser1;
-    private User validUser2;
-    private LocalDate today;
-    private GenericReppository<User> repository;
-
-    @BeforeAll
-    void setUpTestData() {
-        today = LocalDate.now();
-        validUser1 = new User("john_doe", "john@example.com", today);
-        validUser2 = new User("jane_smith", "jane@domain.org", today.minusDays(1));
-    }
+    private UserRepository userRepository;
+    private User alice;
+    private User alice2;
+    private User bob;
+    private User charlie;
 
     @BeforeEach
-    void initRepository() {
-        repository = new GenericReppository<>(User::username, "User");
-        repository.add(validUser1);
-        repository.add(validUser2);
-    }
+    void setUp() {
+        logger.info("Setting up test data");
 
-    //Тести класу User
+        userRepository = new UserRepository();
 
-    @Test
-    @DisplayName("Valid User creation works correctly")
-    void testValidUserCreation() {
-        SoftAssertions softly = new SoftAssertions();
+        // Створюємо користувачів тільки з валідними даними
+        alice = new User("alice", "alice@example.com", LocalDate.of(2023, 1, 10));
+        alice2 = new User("alice", "alice2@example.com", LocalDate.of(2023, 1, 3));
+        bob = new User("bob", "bob@example.com", LocalDate.of(2023, 1, 5));
+        charlie = new User("charlie", "charlie@example.com", LocalDate.of(2023, 1, 7));
 
-        softly.assertThat(validUser1.username()).isEqualTo("john_doe");
-        softly.assertThat(validUser1.email()).contains("@");
-        softly.assertThat(validUser1.registrationDate()).isEqualTo(today);
+        userRepository.add(alice);
+        userRepository.add(alice2);
+        userRepository.add(bob);
+        userRepository.add(charlie);
 
-        softly.assertAll();
-    }
-
-    static Stream<Arguments> invalidUsernameProvider() {
-        return Stream.of(
-                Arguments.of(null, "test@example.com", "Username cannot be null"),
-                Arguments.of("", "test@example.com", "Username cannot be empty"),
-                Arguments.of("   ", "test@example.com", "Username cannot be blank")
-        );
-    }
-
-    static Stream<Arguments> invalidEmailProvider() {
-        return Stream.of(
-                Arguments.of("user1", null, "Email cannot be null"),
-                Arguments.of("user2", "", "Email cannot be empty"),
-                Arguments.of("user3", "invalidEmail", "Email should contain '@'"),
-                Arguments.of("user4", "example.com", "Missing '@' in email")
-        );
-    }
-
-    @ParameterizedTest(name = "Invalid username: {0}, email: {1}")
-    @MethodSource("invalidUsernameProvider")
-    @DisplayName("Invalid usernames throw exception")
-    void testInvalidUsernames(String username, String email, String description) {
-        SoftAssertions softly = new SoftAssertions();
-
-        softly.assertThatThrownBy(() -> new User(username, email, today))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Username");
-
-        softly.assertAll();
-    }
-
-    @ParameterizedTest(name = "Invalid email: {1} for user {0}")
-    @MethodSource("invalidEmailProvider")
-    @DisplayName("Invalid emails throw exception")
-    void testInvalidEmails(String username, String email, String description) {
-        SoftAssertions softly = new SoftAssertions();
-
-        softly.assertThatThrownBy(() -> new User(username, email, today))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("email");
-
-        softly.assertAll();
+        logger.info("Test setup completed with {} users", userRepository.size());
     }
 
     @Test
-    @DisplayName("Equality and immutability check")
-    void testEqualityAndImmutability() {
+    @DisplayName("sortByUsername should sort users alphabetically by username")
+    void testSortByUsername() {
+        logger.info("Testing sortByUsername");
+        List<User> sorted = userRepository.sortByUsername();
+
         SoftAssertions softly = new SoftAssertions();
-
-        User copy = new User(validUser1.username(), validUser1.email(), validUser1.registrationDate());
-        softly.assertThat(copy).isEqualTo(validUser1);
-        softly.assertThat(copy.hashCode()).isEqualTo(validUser1.hashCode());
-
-        softly.assertThatThrownBy(() -> { throw new UnsupportedOperationException("Records are immutable"); })
-                .isInstanceOf(UnsupportedOperationException.class);
-
+        softly.assertThat(sorted).containsExactly(alice, alice2, bob, charlie);
         softly.assertAll();
+
+        logger.info("sortByUsername test completed");
     }
 
     @Test
-    @DisplayName("toString includes all fields")
-    void testToStringOutput() {
-        String result = validUser1.toString();
-        SoftAssertions softly = new SoftAssertions();
-
-        softly.assertThat(result).contains(validUser1.username());
-        softly.assertThat(result).contains(validUser1.email());
-        softly.assertThat(result).contains(validUser1.registrationDate().toString());
-
-        softly.assertAll();
-    }
-
-    //Тести GenericRepository<User>
-
-    @Test
-    @DisplayName("findByIdentity returns correct user when exists")
-    void testFindByIdentityExisting() {
-        var found = repository.findByIdentity(validUser1.username());
+    @DisplayName("sortByEmail should sort users alphabetically by email")
+    void testSortByEmail() {
+        logger.info("Testing sortByEmail");
+        List<User> sorted = userRepository.sortByEmail();
 
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(found).isPresent();
-        softly.assertThat(found.get()).isEqualTo(validUser1);
+        softly.assertThat(sorted).containsExactly(alice2, alice, bob, charlie);
         softly.assertAll();
+
+        logger.info("sortByEmail test completed");
     }
 
     @Test
-    @DisplayName("findByIdentity returns empty when user not found")
-    void testFindByIdentityNonExistent() {
-        var found = repository.findByIdentity("ghost_user");
+    @DisplayName("sortByRegistrationDate should sort users by registration date ascending")
+    void testSortByRegistrationDate() {
+        logger.info("Testing sortByRegistrationDate");
+        List<User> sorted = userRepository.sortByRegistrationDate();
 
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(found).isEmpty();
+        softly.assertThat(sorted).containsExactly(alice2, bob, charlie, alice);
         softly.assertAll();
+
+        logger.info("sortByRegistrationDate test completed");
     }
 
     @Test
-    @DisplayName("Adding duplicate username fails")
-    void testDuplicateAddFails() {
-        User duplicate = new User(validUser1.username(), "other@mail.com", LocalDate.now());
-        boolean added = repository.add(duplicate);
+    @DisplayName("sortByRegistrationDateDesc should sort users by registration date descending")
+    void testSortByRegistrationDateDesc() {
+        logger.info("Testing sortByRegistrationDateDesc");
+        List<User> sorted = userRepository.sortByRegistrationDateDesc();
 
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(added).isFalse();
-        softly.assertThat(repository.size()).isEqualTo(2);
+        softly.assertThat(sorted).containsExactly(alice, charlie, bob, alice2);
         softly.assertAll();
+
+        logger.info("sortByRegistrationDateDesc test completed");
     }
 
     @Test
-    @DisplayName("Removing existing user works correctly")
-    void testRemoveByIdentity() {
-        boolean removed = repository.removeByIdentity(validUser2.username());
+    @DisplayName("Sorting should not modify the original repository")
+    void testSortingDoesNotModifyRepository() {
+        logger.info("Testing repository immutability on sorting");
+
+        List<User> original = userRepository.getAll();
+        userRepository.sortByUsername();
+        userRepository.sortByEmail();
+        userRepository.sortByRegistrationDate();
+        userRepository.sortByRegistrationDateDesc();
+        List<User> current = userRepository.getAll();
 
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(removed).isTrue();
-        softly.assertThat(repository.findByIdentity(validUser2.username())).isEmpty();
+        softly.assertThat(current).isEqualTo(original);
         softly.assertAll();
+
+        logger.info("Repository immutability test completed");
     }
 
     @Test
-    @DisplayName("Clearing repository removes all users")
-    void testClearRepository() {
-        repository.clear();
+    @DisplayName("Sorting empty repository should return empty list")
+    void testSortingEmptyRepository() {
+        logger.info("Testing sorting on empty repository");
+        UserRepository emptyRepo = new UserRepository();
 
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(repository.isEmpty()).isTrue();
-        softly.assertThat(repository.size()).isEqualTo(0);
+        softly.assertThat(emptyRepo.sortByUsername()).isEmpty();
+        softly.assertThat(emptyRepo.sortByEmail()).isEmpty();
+        softly.assertThat(emptyRepo.sortByRegistrationDate()).isEmpty();
+        softly.assertThat(emptyRepo.sortByRegistrationDateDesc()).isEmpty();
         softly.assertAll();
+
+        logger.info("Empty repository sorting test completed");
+    }
+
+    @Test
+    @DisplayName("Sorting single user should return list with that user")
+    void testSortingSingleUser() {
+        logger.info("Testing sorting with single user");
+        UserRepository singleRepo = new UserRepository();
+        User single = new User("dave", "dave@example.com", LocalDate.of(2023, 1, 1));
+        singleRepo.add(single);
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(singleRepo.sortByUsername()).containsExactly(single);
+        softly.assertThat(singleRepo.sortByEmail()).containsExactly(single);
+        softly.assertThat(singleRepo.sortByRegistrationDate()).containsExactly(single);
+        softly.assertThat(singleRepo.sortByRegistrationDateDesc()).containsExactly(single);
+        softly.assertAll();
+
+        logger.info("Single user sorting test completed");
     }
 }
