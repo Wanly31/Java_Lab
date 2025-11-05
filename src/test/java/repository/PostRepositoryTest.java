@@ -11,7 +11,7 @@ import ua.repository.PostRepository;
 import java.time.LocalDate;
 import java.util.List;
 
-@DisplayName("PostRepository Sorting and Immutability Tests")
+@DisplayName("PostRepository Sorting, Search and Immutability Tests")
 class PostRepositoryTest {
 
     private PostRepository postRepository;
@@ -37,11 +37,11 @@ class PostRepositoryTest {
         postRepository.add(post3);
     }
 
+    // ===================== Sorting Tests =====================
     @Test
     @DisplayName("sortByDateAsc should sort posts by date ascending")
     void testSortByDateAsc() {
         List<Post> sorted = postRepository.sortByDateAsc();
-
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(sorted.get(0)).isEqualTo(post3);
         softly.assertThat(sorted.get(1)).isEqualTo(post2);
@@ -53,7 +53,6 @@ class PostRepositoryTest {
     @DisplayName("sortByDateDesc should sort posts by date descending")
     void testSortByDateDesc() {
         List<Post> sorted = postRepository.sortByDateDesc();
-
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(sorted.get(0)).isEqualTo(post1);
         softly.assertThat(sorted.get(1)).isEqualTo(post2);
@@ -65,14 +64,14 @@ class PostRepositoryTest {
     @DisplayName("sortByUserThenDate should sort posts by user then date")
     void testSortByUserThenDate() {
         List<Post> sorted = postRepository.sortByUserThenDate();
-
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(sorted.get(0)).isEqualTo(post3); // alice, earlier
-        softly.assertThat(sorted.get(1)).isEqualTo(post1); // alice, later
-        softly.assertThat(sorted.get(2)).isEqualTo(post2); // bob
+        softly.assertThat(sorted.get(0)).isEqualTo(post3);
+        softly.assertThat(sorted.get(1)).isEqualTo(post1);
+        softly.assertThat(sorted.get(2)).isEqualTo(post2);
         softly.assertAll();
     }
 
+    // ===================== Add/Null Tests =====================
     @Test
     @DisplayName("Adding null post should fail")
     void testAddNullPost() {
@@ -82,6 +81,7 @@ class PostRepositoryTest {
         softly.assertAll();
     }
 
+    // ===================== Immutability Tests =====================
     @Test
     @DisplayName("Repository immutability after sorting")
     void testSortingDoesNotModifyRepository() {
@@ -90,9 +90,36 @@ class PostRepositoryTest {
         postRepository.sortByDateDesc();
         postRepository.sortByUserThenDate();
         List<Post> current = postRepository.getAll();
-
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(current).isEqualTo(original);
+        softly.assertAll();
+    }
+
+    // ===================== Search Tests =====================
+    @Test
+    @DisplayName("Find posts by user")
+    void testFindByUser() {
+        List<Post> alicePosts = postRepository.findByUser(alice);
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(alicePosts).containsExactly(post1, post3);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("Find posts by date range")
+    void testFindByDateRange() {
+        List<Post> posts = postRepository.findByDateRange(LocalDate.of(2023, 1, 16), LocalDate.of(2023, 2, 1));
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(posts).containsExactly(post1, post2);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("Find posts by content keyword")
+    void testFindByContentKeyword() {
+        List<Post> posts = postRepository.findByContentKeyword("Hello");
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(posts).containsExactly(post1);
         softly.assertAll();
     }
 }

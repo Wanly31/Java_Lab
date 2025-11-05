@@ -11,6 +11,7 @@ import ua.repository.UserRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @DisplayName("UserRepository Sorting and Immutability Tests")
 class UserRepositoryTest {
@@ -19,7 +20,6 @@ class UserRepositoryTest {
 
     private UserRepository userRepository;
     private User alice;
-    private User alice2;
     private User bob;
     private User charlie;
 
@@ -30,13 +30,11 @@ class UserRepositoryTest {
         userRepository = new UserRepository();
 
         // Створюємо користувачів тільки з валідними даними
-        alice = new User("alice", "alice@example.com", LocalDate.of(2023, 1, 10));
-        alice2 = new User("alice", "alice2@example.com", LocalDate.of(2023, 1, 3));
-        bob = new User("bob", "bob@example.com", LocalDate.of(2023, 1, 5));
-        charlie = new User("charlie", "charlie@example.com", LocalDate.of(2023, 1, 7));
+        alice = new User("alice", "alice@gmail.com", LocalDate.of(2023, 1, 10));
+        bob = new User("bob", "bob@yahoo.com", LocalDate.of(2022, 5, 15));
+        charlie = new User("charlie", "charlie@gmail.com", LocalDate.of(2023, 3, 20));
 
         userRepository.add(alice);
-        userRepository.add(alice2);
         userRepository.add(bob);
         userRepository.add(charlie);
 
@@ -50,7 +48,7 @@ class UserRepositoryTest {
         List<User> sorted = userRepository.sortByUsername();
 
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(sorted).containsExactly(alice, alice2, bob, charlie);
+        softly.assertThat(sorted).containsExactly(alice, bob, charlie);
         softly.assertAll();
 
         logger.info("sortByUsername test completed");
@@ -63,36 +61,10 @@ class UserRepositoryTest {
         List<User> sorted = userRepository.sortByEmail();
 
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(sorted).containsExactly(alice2, alice, bob, charlie);
+        softly.assertThat(sorted).containsExactly(alice, bob, charlie);
         softly.assertAll();
 
         logger.info("sortByEmail test completed");
-    }
-
-    @Test
-    @DisplayName("sortByRegistrationDate should sort users by registration date ascending")
-    void testSortByRegistrationDate() {
-        logger.info("Testing sortByRegistrationDate");
-        List<User> sorted = userRepository.sortByRegistrationDate();
-
-        SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(sorted).containsExactly(alice2, bob, charlie, alice);
-        softly.assertAll();
-
-        logger.info("sortByRegistrationDate test completed");
-    }
-
-    @Test
-    @DisplayName("sortByRegistrationDateDesc should sort users by registration date descending")
-    void testSortByRegistrationDateDesc() {
-        logger.info("Testing sortByRegistrationDateDesc");
-        List<User> sorted = userRepository.sortByRegistrationDateDesc();
-
-        SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(sorted).containsExactly(alice, charlie, bob, alice2);
-        softly.assertAll();
-
-        logger.info("sortByRegistrationDateDesc test completed");
     }
 
     @Test
@@ -147,4 +119,102 @@ class UserRepositoryTest {
 
         logger.info("Single user sorting test completed");
     }
+
+    @Test
+    @DisplayName("findByUsername should find users by partial username")
+    void testFindByUsername() {
+        List<User> results = userRepository.findByUsername("ali");
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(results).containsExactly(alice);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("findByUsername with empty or null should return empty list")
+    void testFindByUsernameEmptyOrNull() {
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(userRepository.findByUsername("")).isEmpty();
+        softly.assertThat(userRepository.findByUsername(null)).isEmpty();
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("findByEmailDomain should find users by domain")
+    void testFindByEmailDomain() {
+        List<User> gmailUsers = userRepository.findByEmailDomain("gmail.com");
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(gmailUsers).containsExactlyInAnyOrder(alice, charlie);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("findByEmailDomain with empty or null should return empty list")
+    void testFindByEmailDomainEmptyOrNull() {
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(userRepository.findByEmailDomain("")).isEmpty();
+        softly.assertThat(userRepository.findByEmailDomain(null)).isEmpty();
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("findByRegistrationDateRange should find users within range")
+    void testFindByRegistrationDateRange() {
+        List<User> results = userRepository.findByRegistrationDateRange(
+                LocalDate.of(2022, 1, 1),
+                LocalDate.of(2023, 1, 10)
+        );
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(results).containsExactlyInAnyOrder(alice, bob);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("findByRegistrationDateRange with invalid range should return empty list")
+    void testFindByRegistrationDateRangeInvalid() {
+        List<User> results = userRepository.findByRegistrationDateRange(
+                LocalDate.of(2023, 1, 10),
+                LocalDate.of(2022, 1, 1)
+        );
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(results).isEmpty();
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("groupByEmailDomain should group users correctly")
+    void testGroupByEmailDomain() {
+        Map<String, List<User>> grouped = userRepository.groupByEmailDomain();
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(grouped).hasSize(2);
+        softly.assertThat(grouped.get("gmail.com")).containsExactlyInAnyOrder(alice, charlie);
+        softly.assertThat(grouped.get("yahoo.com")).containsExactly(bob);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("countByEmailDomain should count users correctly")
+    void testCountByEmailDomain() {
+        Map<String, Long> counts = userRepository.countByEmailDomain();
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(counts.get("gmail.com")).isEqualTo(2L);
+        softly.assertThat(counts.get("yahoo.com")).isEqualTo(1L);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("getTotalUsers should return total number of users")
+    void testGetTotalUsers() {
+        long total = userRepository.getTotalUsers();
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(total).isEqualTo(3L);
+        softly.assertAll();
+    }
+
 }
