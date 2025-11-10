@@ -13,7 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-@DisplayName("UserRepository Sorting and Immutability Tests")
+@DisplayName("UserRepository Sorting and Filtering Tests")
 class UserRepositoryTest {
 
     private static final Logger logger = LoggerFactory.getLogger(UserRepositoryTest.class);
@@ -42,16 +42,16 @@ class UserRepositoryTest {
     }
 
     @Test
-    @DisplayName("sortByUsername should sort users alphabetically by username")
-    void testSortByUsername() {
-        logger.info("Testing sortByUsername");
-        List<User> sorted = userRepository.sortByUsername();
+    @DisplayName("sortByName should sort users alphabetically by name")
+    void testSortByName() {
+        logger.info("Testing sortByName");
+        List<User> sorted = userRepository.sortByName();
 
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(sorted).containsExactly(alice, bob, charlie);
         softly.assertAll();
 
-        logger.info("sortByUsername test completed");
+        logger.info("sortByName test completed");
     }
 
     @Test
@@ -68,15 +68,43 @@ class UserRepositoryTest {
     }
 
     @Test
+    @DisplayName("sortByRegistrationDate should sort users by registration date")
+    void testSortByRegistrationDate() {
+        logger.info("Testing sortByRegistrationDate");
+        List<User> sorted = userRepository.sortByRegistrationDate();
+
+        SoftAssertions softly = new SoftAssertions();
+        // bob (2022-05-15), alice (2023-01-10), charlie (2023-03-20)
+        softly.assertThat(sorted).containsExactly(bob, alice, charlie);
+        softly.assertAll();
+
+        logger.info("sortByRegistrationDate test completed");
+    }
+
+    @Test
+    @DisplayName("sortByRegistrationDateThenName should sort by date then name")
+    void testSortByRegistrationDateThenName() {
+        logger.info("Testing sortByRegistrationDateThenName");
+        List<User> sorted = userRepository.sortByRegistrationDateThenName();
+
+        SoftAssertions softly = new SoftAssertions();
+        // bob (2022-05-15), alice (2023-01-10), charlie (2023-03-20)
+        softly.assertThat(sorted).containsExactly(bob, alice, charlie);
+        softly.assertAll();
+
+        logger.info("sortByRegistrationDateThenName test completed");
+    }
+
+    @Test
     @DisplayName("Sorting should not modify the original repository")
     void testSortingDoesNotModifyRepository() {
         logger.info("Testing repository immutability on sorting");
 
         List<User> original = userRepository.getAll();
-        userRepository.sortByUsername();
+        userRepository.sortByName();
         userRepository.sortByEmail();
         userRepository.sortByRegistrationDate();
-        userRepository.sortByRegistrationDateDesc();
+        userRepository.sortByRegistrationDateThenName();
         List<User> current = userRepository.getAll();
 
         SoftAssertions softly = new SoftAssertions();
@@ -93,10 +121,10 @@ class UserRepositoryTest {
         UserRepository emptyRepo = new UserRepository();
 
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(emptyRepo.sortByUsername()).isEmpty();
+        softly.assertThat(emptyRepo.sortByName()).isEmpty();
         softly.assertThat(emptyRepo.sortByEmail()).isEmpty();
         softly.assertThat(emptyRepo.sortByRegistrationDate()).isEmpty();
-        softly.assertThat(emptyRepo.sortByRegistrationDateDesc()).isEmpty();
+        softly.assertThat(emptyRepo.sortByRegistrationDateThenName()).isEmpty();
         softly.assertAll();
 
         logger.info("Empty repository sorting test completed");
@@ -111,19 +139,19 @@ class UserRepositoryTest {
         singleRepo.add(single);
 
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(singleRepo.sortByUsername()).containsExactly(single);
+        softly.assertThat(singleRepo.sortByName()).containsExactly(single);
         softly.assertThat(singleRepo.sortByEmail()).containsExactly(single);
         softly.assertThat(singleRepo.sortByRegistrationDate()).containsExactly(single);
-        softly.assertThat(singleRepo.sortByRegistrationDateDesc()).containsExactly(single);
+        softly.assertThat(singleRepo.sortByRegistrationDateThenName()).containsExactly(single);
         softly.assertAll();
 
         logger.info("Single user sorting test completed");
     }
 
     @Test
-    @DisplayName("findByUsername should find users by partial username")
-    void testFindByUsername() {
-        List<User> results = userRepository.findByUsername("ali");
+    @DisplayName("findByNameContaining should find users by partial name")
+    void testFindByNameContaining() {
+        List<User> results = userRepository.findByNameContaining("ali");
 
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(results).containsExactly(alice);
@@ -131,18 +159,18 @@ class UserRepositoryTest {
     }
 
     @Test
-    @DisplayName("findByUsername with empty or null should return empty list")
-    void testFindByUsernameEmptyOrNull() {
+    @DisplayName("findByNameContaining with empty or null should return empty list")
+    void testFindByNameContainingEmptyOrNull() {
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(userRepository.findByUsername("")).isEmpty();
-        softly.assertThat(userRepository.findByUsername(null)).isEmpty();
+        softly.assertThat(userRepository.findByNameContaining("")).isEmpty();
+        softly.assertThat(userRepository.findByNameContaining(null)).isEmpty();
         softly.assertAll();
     }
 
     @Test
-    @DisplayName("findByEmailDomain should find users by domain")
-    void testFindByEmailDomain() {
-        List<User> gmailUsers = userRepository.findByEmailDomain("gmail.com");
+    @DisplayName("findByDomain should find users by domain")
+    void testFindByDomain() {
+        List<User> gmailUsers = userRepository.findByDomain("gmail.com");
 
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(gmailUsers).containsExactlyInAnyOrder(alice, charlie);
@@ -150,11 +178,11 @@ class UserRepositoryTest {
     }
 
     @Test
-    @DisplayName("findByEmailDomain with empty or null should return empty list")
-    void testFindByEmailDomainEmptyOrNull() {
+    @DisplayName("findByDomain with empty or null should return empty list")
+    void testFindByDomainEmptyOrNull() {
         SoftAssertions softly = new SoftAssertions();
-        softly.assertThat(userRepository.findByEmailDomain("")).isEmpty();
-        softly.assertThat(userRepository.findByEmailDomain(null)).isEmpty();
+        softly.assertThat(userRepository.findByDomain("")).isEmpty();
+        softly.assertThat(userRepository.findByDomain(null)).isEmpty();
         softly.assertAll();
     }
 
@@ -197,9 +225,9 @@ class UserRepositoryTest {
     }
 
     @Test
-    @DisplayName("countByEmailDomain should count users correctly")
-    void testCountByEmailDomain() {
-        Map<String, Long> counts = userRepository.countByEmailDomain();
+    @DisplayName("getUserCountByDomain should count users correctly")
+    void testGetUserCountByDomain() {
+        Map<String, Long> counts = userRepository.getUserCountByDomain();
 
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(counts.get("gmail.com")).isEqualTo(2L);
@@ -217,4 +245,95 @@ class UserRepositoryTest {
         softly.assertAll();
     }
 
+    // === ДОДАТКОВІ ТЕСТИ ДЛЯ ПОКРАЩЕННЯ ПОКРИТТЯ ===
+
+    @Test
+    @DisplayName("findByNameContaining should be case insensitive")
+    void testFindByNameContainingCaseInsensitive() {
+        List<User> results = userRepository.findByNameContaining("ALICE");
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(results).containsExactly(alice);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("findByDomain should be case insensitive")
+    void testFindByDomainCaseInsensitive() {
+        List<User> results = userRepository.findByDomain("GMAIL.COM");
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(results).containsExactlyInAnyOrder(alice, charlie);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("findByRegistrationDateRange with null parameters should return empty list")
+    void testFindByRegistrationDateRangeWithNulls() {
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(userRepository.findByRegistrationDateRange(null, LocalDate.now())).isEmpty();
+        softly.assertThat(userRepository.findByRegistrationDateRange(LocalDate.now(), null)).isEmpty();
+        softly.assertThat(userRepository.findByRegistrationDateRange(null, null)).isEmpty();
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("Users with same registration date should be sorted by name")
+    void testSortByRegistrationDateThenNameWithSameDates() {
+        // Додаємо користувача з тією ж датою реєстрації що й alice
+        User aliceClone = new User("alice2", "alice2@gmail.com", LocalDate.of(2023, 1, 10));
+        userRepository.add(aliceClone);
+
+        List<User> sorted = userRepository.sortByRegistrationDateThenName();
+
+        SoftAssertions softly = new SoftAssertions();
+        // bob (2022-05-15), alice (2023-01-10), alice2 (2023-01-10), charlie (2023-03-20)
+        softly.assertThat(sorted.get(0)).isEqualTo(bob);
+        softly.assertThat(sorted.get(1)).isEqualTo(alice);
+        softly.assertThat(sorted.get(2)).isEqualTo(aliceClone);
+        softly.assertThat(sorted.get(3)).isEqualTo(charlie);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("Repository should handle duplicate domain counting correctly")
+    void testDuplicateDomainCounting() {
+        // Додаємо ще одного користувача з gmail.com
+        User david = new User("david", "david@gmail.com", LocalDate.now());
+        userRepository.add(david);
+
+        Map<String, Long> counts = userRepository.getUserCountByDomain();
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(counts.get("gmail.com")).isEqualTo(3L);
+        softly.assertThat(counts.get("yahoo.com")).isEqualTo(1L);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("Empty repository should return empty results for all operations")
+    void testEmptyRepositoryOperations() {
+        UserRepository emptyRepo = new UserRepository();
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(emptyRepo.findByNameContaining("test")).isEmpty();
+        softly.assertThat(emptyRepo.findByDomain("gmail.com")).isEmpty();
+        softly.assertThat(emptyRepo.findByRegistrationDateRange(LocalDate.now(), LocalDate.now())).isEmpty();
+        softly.assertThat(emptyRepo.groupByEmailDomain()).isEmpty();
+        softly.assertThat(emptyRepo.getUserCountByDomain()).isEmpty();
+        softly.assertThat(emptyRepo.getTotalUsers()).isEqualTo(0L);
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("Repository operations should work with special characters in names")
+    void testSpecialCharactersInNames() {
+        User specialUser = new User("josé-maría", "jose@example.com", LocalDate.now());
+        userRepository.add(specialUser);
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(userRepository.findByNameContaining("josé")).containsExactly(specialUser);
+        softly.assertThat(userRepository.findByNameContaining("maría")).containsExactly(specialUser);
+        softly.assertAll();
+    }
 }

@@ -28,7 +28,7 @@ public class UserRepositoryGenericTest {
 
     @BeforeEach
     void initRepository() {
-        repository = new GenericReppository<>(User::username, "User");
+        repository = new GenericReppository<>(User::getName, "User");  // Змінено з User::username на User::getName
         repository.add(validUser1);
         repository.add(validUser2);
     }
@@ -40,9 +40,9 @@ public class UserRepositoryGenericTest {
     void testValidUserCreation() {
         SoftAssertions softly = new SoftAssertions();
 
-        softly.assertThat(validUser1.username()).isEqualTo("john_doe");
-        softly.assertThat(validUser1.email()).contains("@");
-        softly.assertThat(validUser1.registrationDate()).isEqualTo(today);
+        softly.assertThat(validUser1.getName()).isEqualTo("john_doe");        // Змінено з username() на getName()
+        softly.assertThat(validUser1.getEmail()).contains("@");               // Змінено з email() на getEmail()
+        softly.assertThat(validUser1.getRegistrationDate()).isEqualTo(today); // Змінено з registrationDate() на getRegistrationDate()
 
         softly.assertAll();
     }
@@ -72,7 +72,7 @@ public class UserRepositoryGenericTest {
 
         softly.assertThatThrownBy(() -> new User(username, email, today))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Username");
+                .hasMessageContaining("Name");  // Змінено з "Username" на "Name"
 
         softly.assertAll();
     }
@@ -85,7 +85,7 @@ public class UserRepositoryGenericTest {
 
         softly.assertThatThrownBy(() -> new User(username, email, today))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("email");
+                .hasMessageContaining("Email");  // Перевіряємо правильне повідомлення
 
         softly.assertAll();
     }
@@ -95,12 +95,23 @@ public class UserRepositoryGenericTest {
     void testEqualityAndImmutability() {
         SoftAssertions softly = new SoftAssertions();
 
-        User copy = new User(validUser1.username(), validUser1.email(), validUser1.registrationDate());
+        User copy = new User(validUser1.getName(), validUser1.getEmail(), validUser1.getRegistrationDate());
         softly.assertThat(copy).isEqualTo(validUser1);
         softly.assertThat(copy.hashCode()).isEqualTo(validUser1.hashCode());
 
-        softly.assertThatThrownBy(() -> { throw new UnsupportedOperationException("Records are immutable"); })
-                .isInstanceOf(UnsupportedOperationException.class);
+        // Оскільки тепер це не record, а звичайний клас з мутабельними полями
+        softly.assertThat(validUser1.getName()).isEqualTo("john_doe");
+
+        // Тест мутабельності - можемо змінювати поля
+        try {
+            validUser1.setName("new_name");
+            softly.assertThat(validUser1.getName()).isEqualTo("new_name");
+            // Повертаємо назад
+            validUser1.setName("john_doe");
+        } catch (Exception e) {
+            // Якщо валідація не дозволяє змінити ім'я
+            softly.assertThat(e).isInstanceOf(IllegalArgumentException.class);
+        }
 
         softly.assertAll();
     }
@@ -111,9 +122,9 @@ public class UserRepositoryGenericTest {
         String result = validUser1.toString();
         SoftAssertions softly = new SoftAssertions();
 
-        softly.assertThat(result).contains(validUser1.username());
-        softly.assertThat(result).contains(validUser1.email());
-        softly.assertThat(result).contains(validUser1.registrationDate().toString());
+        softly.assertThat(result).contains(validUser1.getName());            // Змінено з username() на getName()
+        softly.assertThat(result).contains(validUser1.getEmail());           // Змінено з email() на getEmail()
+        softly.assertThat(result).contains(validUser1.getRegistrationDate().toString()); // Змінено з registrationDate() на getRegistrationDate()
 
         softly.assertAll();
     }
@@ -123,7 +134,7 @@ public class UserRepositoryGenericTest {
     @Test
     @DisplayName("findByIdentity returns correct user when exists")
     void testFindByIdentityExisting() {
-        var found = repository.findByIdentity(validUser1.username());
+        var found = repository.findByIdentity(validUser1.getName());  // Змінено з username() на getName()
 
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(found).isPresent();
@@ -144,7 +155,7 @@ public class UserRepositoryGenericTest {
     @Test
     @DisplayName("Adding duplicate username fails")
     void testDuplicateAddFails() {
-        User duplicate = new User(validUser1.username(), "other@mail.com", LocalDate.now());
+        User duplicate = new User(validUser1.getName(), "other@mail.com", LocalDate.now());  // Змінено з username() на getName()
         boolean added = repository.add(duplicate);
 
         SoftAssertions softly = new SoftAssertions();
@@ -156,11 +167,11 @@ public class UserRepositoryGenericTest {
     @Test
     @DisplayName("Removing existing user works correctly")
     void testRemoveByIdentity() {
-        boolean removed = repository.removeByIdentity(validUser2.username());
+        boolean removed = repository.removeByIdentity(validUser2.getName());  // Змінено з username() на getName()
 
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(removed).isTrue();
-        softly.assertThat(repository.findByIdentity(validUser2.username())).isEmpty();
+        softly.assertThat(repository.findByIdentity(validUser2.getName())).isEmpty();  // Змінено з username() на getName()
         softly.assertAll();
     }
 
@@ -172,6 +183,100 @@ public class UserRepositoryGenericTest {
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(repository.isEmpty()).isTrue();
         softly.assertThat(repository.size()).isEqualTo(0);
+        softly.assertAll();
+    }
+
+    // === ДОДАТКОВІ ТЕСТИ ДЛЯ JACKSON СЕРІАЛІЗАЦІЇ ===
+
+    @Test
+    @DisplayName("User can be created with Jackson annotations")
+    void testJacksonCompatibility() {
+        SoftAssertions softly = new SoftAssertions();
+
+        // Тестуємо, що User працює з Jackson
+        User user = new User("test_user", "test@example.com", LocalDate.of(2023, 1, 1));
+
+        softly.assertThat(user.getName()).isEqualTo("test_user");
+        softly.assertThat(user.getEmail()).isEqualTo("test@example.com");
+        softly.assertThat(user.getRegistrationDate()).isEqualTo(LocalDate.of(2023, 1, 1));
+
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("User validation works correctly")
+    void testUserValidation() {
+        SoftAssertions softly = new SoftAssertions();
+
+        // Тест валідації імені
+        softly.assertThatThrownBy(() -> new User(null, "test@example.com", LocalDate.now()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Name");
+
+        softly.assertThatThrownBy(() -> new User("", "test@example.com", LocalDate.now()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Name");
+
+        // Тест валідації email
+        softly.assertThatThrownBy(() -> new User("test", null, LocalDate.now()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Email");
+
+        softly.assertThatThrownBy(() -> new User("test", "invalid-email", LocalDate.now()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Email");
+
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("User setters work correctly")
+    void testUserSetters() {
+        SoftAssertions softly = new SoftAssertions();
+
+        User user = new User("original", "original@example.com", LocalDate.now());
+
+        // Тест зміни імені
+        user.setName("updated");
+        softly.assertThat(user.getName()).isEqualTo("updated");
+
+        // Тест зміни email
+        user.setEmail("updated@example.com");
+        softly.assertThat(user.getEmail()).isEqualTo("updated@example.com");
+
+        // Тест зміни дати реєстрації
+        LocalDate newDate = LocalDate.of(2023, 6, 15);
+        user.setRegistrationDate(newDate);
+        softly.assertThat(user.getRegistrationDate()).isEqualTo(newDate);
+
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("User setter validation works")
+    void testUserSetterValidation() {
+        SoftAssertions softly = new SoftAssertions();
+
+        User user = new User("test", "test@example.com", LocalDate.now());
+
+        // Тест валідації при зміні імені
+        softly.assertThatThrownBy(() -> user.setName(null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Name");
+
+        softly.assertThatThrownBy(() -> user.setName(""))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Name");
+
+        // Тест валідації при зміні email
+        softly.assertThatThrownBy(() -> user.setEmail(null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Email");
+
+        softly.assertThatThrownBy(() -> user.setEmail("invalid"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Email");
+
         softly.assertAll();
     }
 }

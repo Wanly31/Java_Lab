@@ -1,68 +1,81 @@
 package ua.model;
 
-import ua.util.PostUtils;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonCreator;
 
 import java.time.LocalDate;
+import java.util.Objects;
 
+/**
+ * Post model with Jackson serialization support
+ */
 public class Post {
-    private User user;
+
+    @JsonProperty("author")
+    private User author;
+
+    @JsonProperty("content")
     private String content;
-    private LocalDate postDate;
 
-    public Post(User user, String content, LocalDate postDate) {
-        if(user==null || content==null){
-            throw new IllegalArgumentException("User and content cannot be null");
-        }
+    @JsonProperty("date")
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private LocalDate date;
 
-        this.user = user;
-        this.content = content;
-        this.postDate = postDate;
-    }
-    public User getUser() {
-        return user;
+    // Default constructor for Jackson
+    public Post() {
     }
 
-    public void setUser(User user){
-        if(user==null){
-            throw new IllegalArgumentException("User cannot be null");
-        }
-        this.user = user;
+    @JsonCreator
+    public Post(@JsonProperty("author") User author,
+                @JsonProperty("content") String content,
+                @JsonProperty("date") LocalDate date) {
+        this.author = Objects.requireNonNull(author, "Author cannot be null");
+        setContent(content);
+        this.date = date != null ? date : LocalDate.now();
     }
 
-    public String getContent() {
-        return content;
+    // Getters and setters
+    public User getAuthor() { return author; }
+    public void setAuthor(User author) {
+        this.author = Objects.requireNonNull(author, "Author cannot be null");
     }
 
+    // Додатковий getter для сумісності
+    public User getUser() { return author; }
+
+    public String getContent() { return content; }
     public void setContent(String content) {
-        if(content==null){
-            throw new IllegalArgumentException("Content cannot be null");
+        if (content == null || content.trim().isEmpty()) {
+            throw new IllegalArgumentException("Content cannot be null or empty");
         }
         this.content = content;
     }
 
-    public LocalDate getPostDate() {
-            return postDate;
-    }
+    public LocalDate getDate() { return date; }
+    public void setDate(LocalDate date) { this.date = date; }
 
-    public void setPostDate(LocalDate postDate) {
-        this.postDate = postDate;
-    }
-
-    @Override
-    public String toString() {
-        return "Post{" + "user=" + user + ", content=" + content + ", postDate=" + postDate + '}';
-    }
+    // Додатковий getter для сумісності
+    public LocalDate getPostDate() { return date; }
 
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof Post post)) return false;
-        return user.equals(post.user) && postDate.equals(post.postDate);
+        if (obj == null || getClass() != obj.getClass()) return false;
+        Post post = (Post) obj;
+        return Objects.equals(author, post.author) &&
+                Objects.equals(content, post.content) &&
+                Objects.equals(date, post.date);
     }
 
     @Override
     public int hashCode() {
-        return user.hashCode() + postDate.hashCode();
+        return Objects.hash(author, content, date);
     }
 
+    @Override
+    public String toString() {
+        return String.format("Post{author=%s, content='%s', date=%s}",
+                author, content, date);
+    }
 }
