@@ -1,0 +1,33 @@
+- author:
+    name: alice
+    email: alice@sample.edu
+    registration_date: 2024-12-14
+  content: Hello world! This is my first post.
+  date: 2025-11-01
+  user:
+    name: alice
+    email: alice@sample.edu
+    registration_date: 2024-12-14
+  postDate: 2025-11-01
+- author:
+    name: charlie
+    email: charlie@test.org
+    registration_date: 2024-12-05
+  content: Beautiful day today! 🌞
+  date: 2025-11-01
+  user:
+    name: charlie
+    email: charlie@test.org
+    registration_date: 2024-12-05
+  postDate: 2025-11-01
+- author:
+    name: bob
+    email: bob@sample.edu
+    registration_date: 2025-05-27
+  content: Learning Jackson serialization is fun!
+  date: 2025-10-20
+  user:
+    name: bob
+    email: bob@sample.edu
+    registration_date: 2025-05-27
+  postDate: 2025-10-20

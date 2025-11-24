@@ -1,0 +1,43 @@
+[ {
+  "author" : {
+    "name" : "diana",
+    "email" : "diana@test.org",
+    "registration_date" : "2025-06-28"
+  },
+  "content" : "Hello world! This is my first post.",
+  "date" : "2025-11-17",
+  "user" : {
+    "name" : "diana",
+    "email" : "diana@test.org",
+    "registration_date" : "2025-06-28"
+  },
+  "postDate" : "2025-11-17"
+}, {
+  "author" : {
+    "name" : "diana",
+    "email" : "diana@test.org",
+    "registration_date" : "2025-06-28"
+  },
+  "content" : "Beautiful day today!",
+  "date" : "2025-11-02",
+  "user" : {
+    "name" : "diana",
+    "email" : "diana@test.org",
+    "registration_date" : "2025-06-28"
+  },
+  "postDate" : "2025-11-02"
+}, {
+  "author" : {
+    "name" : "diana",
+    "email" : "diana@test.org",
+    "registration_date" : "2025-06-28"
+  },
+  "content" : "Learning Java is fun!",
+  "date" : "2025-11-02",
+  "user" : {
+    "name" : "diana",
+    "email" : "diana@test.org",
+    "registration_date" : "2025-06-28"
+  },
+  "postDate" : "2025-11-02"
+} ]

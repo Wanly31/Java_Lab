@@ -1,0 +1,15 @@
+- name: alice
+  email: alice@sample.edu
+  registration_date: 2024-12-14
+- name: bob
+  email: bob@sample.edu
+  registration_date: 2025-05-27
+- name: charlie
+  email: charlie@test.org
+  registration_date: 2024-12-05
+- name: diana
+  email: diana@demo.net
+  registration_date: 2025-11-12
+- name: eve
+  email: eve@sample.edu
+  registration_date: 2025-11-15

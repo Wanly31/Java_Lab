@@ -3,383 +3,367 @@ package ua;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ua.config.AppConfig;
-import ua.model.User;
-import ua.model.Post;
-import ua.model.Comment;
-import ua.model.Message;
-import ua.model.FriendRequest;
-import ua.repository.UserRepository;
-import ua.repository.PostRepository;
-import ua.repository.GenericReppository;
+import ua.model.*;
+import ua.repository.*;
+import ua.service.*;
+import ua.util.PerformanceLogger;
 import ua.util.PostUtils;
 import ua.util.CommentUtils;
 import ua.util.FriendRequestUtils;
 import ua.exceptions.InvalidDataException;
-import ua.service.FileReaderService;
-import ua.persistance.PersistenceManager;
 import ua.exceptions.DataSerializationException;
+import ua.persistance.PersistenceManager;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
+/**
+ * Main class demonstrating validation, serialization, and parallel data processing
+ */
 public class Main {
 
     private static final Logger logger = LoggerFactory.getLogger(Main.class);
 
     public static void main(String[] args) {
-        logger.info("Starting Enhanced Validation Demo Application");
+        logger.info("╔════════════════════════════════════════════════════════════════╗");
+        logger.info("║     COMPREHENSIVE JAVA APPLICATION DEMONSTRATION               ║");
+        logger.info("║  - Validation & Serialization (LR 7)                            ║");
+        logger.info("║  - Parallel Data Processing (LR 8)                              ║");
+        logger.info("╚════════════════════════════════════════════════════════════════╝");
 
-        // === NEW: COMPREHENSIVE VALIDATION DEMONSTRATION ===
-        demonstrateValidationFunctionality();
-
-        // === ENHANCED: EXISTING FUNCTIONALITY WITH NEW VALIDATION ===
-        demonstrateExistingFunctionality();
-
-        // === JACKSON SERIALIZATION DEMO ===
         try {
+            // ========== PHASE 0: BASIC VALIDATION & SERIALIZATION ==========
+            phase0_ValidationAndSerialization();
+
+            // ========== PHASE 1: PARALLEL DATA LOADING ==========
+            phase1_ParallelDataLoading();
+
+            // ========== PHASE 2: DATA PROCESSING COMPARISON ==========
+            phase2_DataProcessingComparison();
+
+            // ========== PHASE 3: COMBINED ASYNC OPERATIONS ==========
+            phase3_CombinedAsyncOperations();
+
+            // ========== PHASE 4: SUMMARY ==========
+            phase4_FinalSummary();
+
+            logger.info("╔════════════════════════════════════════════════════════════════╗");
+            logger.info("║          APPLICATION COMPLETED SUCCESSFULLY ✓                 ║");
+            logger.info("╚════════════════════════════════════════════════════════════════╝");
+
+        } catch (Exception e) {
+            logger.error("Fatal error: {}", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * PHASE 0: VALIDATION AND SERIALIZATION (from LR 7)
+     */
+    private static void phase0_ValidationAndSerialization() {
+        logger.info("\n╔════════════════════════════════════════════════════════════════╗");
+        logger.info("║ PHASE 0: VALIDATION & SERIALIZATION (LR 7)                      ║");
+        logger.info("╚════════════════════════════════════════════════════════════════╝");
+
+        try {
+            // Initialize services
             AppConfig config = new AppConfig();
-            config.logConfiguration();
-
             PersistenceManager persistenceManager = new PersistenceManager(config);
-            logger.info("Persistence manager initialized");
 
-            // Create test data with validation
+            // Create validated test data
             List<User> users = createValidatedTestUsers(config);
             List<Post> posts = createValidatedTestPosts(users, config);
 
-            // Demonstration of serialization
+            logger.info("✓ Created {} validated users and {} validated posts",
+                    users.size(), posts.size());
+
+            // Demonstrate serialization
             demonstrateSerialization(persistenceManager, users, posts);
 
-            // Demonstration of deserialization
+            // Demonstrate deserialization
             demonstrateDeserialization(persistenceManager, users, posts);
 
-            // Demonstration of error handling
-            demonstrateErrorHandling(persistenceManager);
-
-            logger.info("Enhanced validation demo completed successfully");
+            logger.info("✓ Phase 0 completed: Validation & Serialization");
 
         } catch (Exception e) {
-            logger.error("Enhanced validation demo failed: {}", e.getMessage(), e);
+            logger.error("✗ Phase 0 failed: {}", e.getMessage(), e);
         }
     }
 
     /**
-     * NEW METHOD: Demonstrates comprehensive validation functionality
+     * PHASE 1: PARALLEL DATA LOADING (using CompletableFuture & parallelStream)
      */
-    private static void demonstrateValidationFunctionality() {
-        System.out.println("\n=== COMPREHENSIVE VALIDATION DEMONSTRATION ===");
-        logger.info("Starting comprehensive validation demonstration");
-
-        // Initialize repositories
-        UserRepository userRepo = new UserRepository();
-        PostRepository postRepo = new PostRepository();
-        GenericReppository<Message> messageRepo = new GenericReppository<>(
-                msg -> msg.getSender().getName() + "->" + msg.getReceiver().getName(), "Message");
-        GenericReppository<FriendRequest> friendRepo = new GenericReppository<>(
-                req -> req.getSender().getName() + "->" + req.getReceiver().getName(), "FriendRequest");
-        GenericReppository<Comment> commentRepo = new GenericReppository<>(
-                comment -> comment.getPostId() + ":" + comment.getUser().getName(), "Comment");
-
-        // === 1. DEMONSTRATE VALID OBJECT CREATION ===
-        System.out.println("\n--- Creating Valid Objects ---");
+    private static void phase1_ParallelDataLoading() {
+        logger.info("\n╔════════════════════════════════════════════════════════════════╗");
+        logger.info("║ PHASE 1: PARALLEL DATA LOADING (CompletableFuture & Stream)     ║");
+        logger.info("╚════════════════════════════════════════════════════════════════╝");
 
         try {
-            // Valid Users
-            User validUser1 = new User("John Doe", "john.doe@example.com", LocalDate.of(2024, 1, 15));
-            User validUser2 = new User("Jane Smith", "jane.smith@test.org", LocalDate.of(2024, 2, 20));
+            // Initialize repositories
+            UserRepository userRepository = new UserRepository();
+            PostRepository postRepository = new PostRepository();
+            CommentRepository commentRepository = new CommentRepository();
+            MessageRepository messageRepository = new MessageRepository();
+            FriendRequestRepository friendRequestRepository = new FriendRequestRepository();
 
-            System.out.println("✓ Successfully created valid users:");
-            System.out.println("  " + validUser1);
-            System.out.println("  " + validUser2);
+            // Initialize services
+            FileReaderService fileReaderService = new FileReaderService();
+            PerformanceLogger performanceLogger = new PerformanceLogger();
+            ParallelFileLoaderService loaderService = new ParallelFileLoaderService(
+                    fileReaderService, performanceLogger);
 
-            // Add valid users to repository
-            userRepo.addWithValidation(validUser1);
-            userRepo.addWithValidation(validUser2);
-            System.out.println("✓ Successfully added users to repository");
+            // Define file paths
+            String usersFile = "src/main/resources/users.txt";
+            String postsFile = "src/main/resources/posts.json";
+            String commentsFile = "src/main/resources/comments.json";
+            String messagesFile = "src/main/resources/messages.txt";
+            String friendRequestsFile = "src/main/resources/friend_requests.txt";
 
-            // Valid Post
-            Post validPost = new Post(validUser1, "This is a great post about Java programming!", LocalDate.now().minusDays(1));
-            System.out.println("✓ Successfully created valid post: " + validPost);
-            postRepo.addWithValidation(validPost);
+            // Load using CompletableFuture (async approach)
+            logger.info("▶ Loading data using CompletableFuture...");
+            loaderService.loadAllDataAsyncApproach(
+                    userRepository, postRepository, commentRepository,
+                    messageRepository, friendRequestRepository,
+                    usersFile, postsFile, commentsFile, messagesFile, friendRequestsFile);
 
-            // Valid Message
-            Message validMessage = new Message(validUser1, validUser2, "Hello Jane! How are you?", LocalDate.now().minusDays(2));
-            System.out.println("✓ Successfully created valid message: " + validMessage);
-            messageRepo.addWithValidation(validMessage);
-
-            // Valid FriendRequest
-            FriendRequest validRequest = new FriendRequest(validUser1, validUser2, LocalDate.now().minusDays(3), "Let's connect!");
-            System.out.println("✓ Successfully created valid friend request: " + validRequest);
-            friendRepo.addWithValidation(validRequest);
-
-            // Valid Comment
-            Comment validComment = new Comment("post-123", validUser2, "Great article! Thanks for sharing.", LocalDate.now());
-            System.out.println("✓ Successfully created valid comment: " + validComment);
-            commentRepo.addWithValidation(validComment);
-
-        } catch (InvalidDataException e) {
-            System.out.println("✗ Unexpected validation error with valid data: " + e.getMessage());
-            logger.error("Unexpected validation error with valid data", e);
-        }
-
-        // === 2. DEMONSTRATE INVALID OBJECT CREATION WITH MULTIPLE ERRORS ===
-        System.out.println("\n--- Creating Invalid Objects (Multiple Errors) ---");
-
-        // Invalid User with multiple errors
-        try {
-            User invalidUser = new User("", "invalid-email", LocalDate.now().plusDays(10));
-        } catch (InvalidDataException e) {
-            System.out.println("✓ Caught expected validation errors for User:");
-            System.out.println("  Error: " + e.getMessage());
-            for (String error : e.getValidationErrors()) {
-                System.out.println("    - " + error);
-            }
-        }
-
-        // Invalid Post with multiple errors
-        try {
-            Post invalidPost = new Post(null, "", LocalDate.now().plusDays(5));
-        } catch (InvalidDataException e) {
-            System.out.println("✓ Caught expected validation errors for Post:");
-            System.out.println("  Error: " + e.getMessage());
-        }
-
-        // Invalid Message (self-message)
-        try {
-            User selfUser = new User("Self User", "self@example.com", LocalDate.now().minusDays(30));
-            Message selfMessage = new Message(selfUser, selfUser, "Talking to myself", LocalDate.now());
-        } catch (InvalidDataException e) {
-            System.out.println("✓ Caught expected validation errors for self-Message:");
-            System.out.println("  Error: " + e.getMessage());
-        }
-
-        // Invalid FriendRequest (self-request + future date)
-        try {
-            User futureUser = new User("Future User", "future@example.com", LocalDate.now().minusDays(10));
-            FriendRequest selfRequest = new FriendRequest(futureUser, futureUser, LocalDate.now().plusDays(1), "");
-        } catch (InvalidDataException e) {
-            System.out.println("✓ Caught expected validation errors for invalid FriendRequest:");
-            System.out.println("  Error: " + e.getMessage());
-        }
-
-        // Invalid Comment with multiple errors
-        try {
-            Comment invalidComment = new Comment("", null, "", LocalDate.now().plusDays(1));
-        } catch (InvalidDataException e) {
-            System.out.println("✓ Caught expected validation errors for Comment:");
-            System.out.println("  Error: " + e.getMessage());
-        }
-
-        // === 3. DEMONSTRATE SETTER VALIDATION ON EXISTING OBJECTS ===
-        System.out.println("\n--- Testing Setter Validation on Existing Objects ---");
-
-        try {
-            User existingUser = new User("Original Name", "original@example.com", LocalDate.now().minusYears(1));
-            System.out.println("Created user: " + existingUser);
-
-            // Test valid setter
-            existingUser.setName("Updated Name");
-            System.out.println("✓ Successfully updated name: " + existingUser);
-
-            // Test invalid setter
-            try {
-                existingUser.setEmail("invalid-email-format");
-            } catch (InvalidDataException e) {
-                System.out.println("✓ Caught validation error on setter: " + e.getMessage());
+            // If async loading failed, try parallelStream
+            if (userRepository.isEmpty()) {
+                logger.info("▶ Fallback: Loading data using parallelStream...");
+                loaderService.loadAllDataParallelStreamApproach(
+                        userRepository, postRepository, commentRepository,
+                        messageRepository, friendRequestRepository,
+                        usersFile, postsFile, commentsFile, messagesFile, friendRequestsFile);
             }
 
-            // Test another invalid setter
-            try {
-                existingUser.setName("");
-            } catch (InvalidDataException e) {
-                System.out.println("✓ Caught validation error on name setter: " + e.getMessage());
-            }
+            // Log summary
+            logger.info("✓ Data Loading Summary:");
+            logger.info("  - Users: {}", userRepository.size());
+            logger.info("  - Posts: {}", postRepository.size());
+            logger.info("  - Comments: {}", commentRepository.size());
+            logger.info("  - Messages: {}", messageRepository.size());
+            logger.info("  - Friend Requests: {}", friendRequestRepository.size());
 
-        } catch (InvalidDataException e) {
-            System.out.println("✗ Unexpected error creating test user: " + e.getMessage());
-        }
+            logger.info("✓ Phase 1 completed: Parallel Data Loading");
 
-        // === 4. DEMONSTRATE REPOSITORY VALIDATION ===
-        System.out.println("\n--- Testing Repository Validation ---");
+            // Store for next phases
+            GLOBAL_USER_REPO = userRepository;
+            GLOBAL_POST_REPO = postRepository;
 
-        try {
-            // Attempt to add null to repository
-            userRepo.addWithValidation(null);
-        } catch (InvalidDataException e) {
-            System.out.println("✓ Repository correctly rejected null user: " + e.getMessage());
-        }
-
-        // === 5. DEMONSTRATE COMPLEX VALIDATION SCENARIOS ===
-        System.out.println("\n--- Complex Validation Scenarios ---");
-
-        try {
-            // Create a user with edge case data
-            User edgeCaseUser = new User("A", "a@b.co", LocalDate.of(1900, 1, 1));
-            System.out.println("✓ Edge case user created successfully: " + edgeCaseUser);
-        } catch (InvalidDataException e) {
-            System.out.println("✗ Edge case user creation failed: " + e.getMessage());
-        }
-
-        try {
-            // Create extremely long content
-            StringBuilder longContent = new StringBuilder();
-            for (int i = 0; i < 6000; i++) {
-                longContent.append("a");
-            }
-
-            User testUser = new User("Test User", "test@example.com", LocalDate.now().minusDays(100));
-            Post longPost = new Post(testUser, longContent.toString(), LocalDate.now());
-        } catch (InvalidDataException e) {
-            System.out.println("✓ Correctly rejected overly long content: " + e.getMessage());
-        }
-
-        // === 6. SHOW FINAL REPOSITORY STATES ===
-        System.out.println("\n--- Final Repository States ---");
-        System.out.println("Users in repository: " + userRepo.size());
-        System.out.println("Posts in repository: " + postRepo.size());
-        System.out.println("Messages in repository: " + messageRepo.size());
-        System.out.println("Friend requests in repository: " + friendRepo.size());
-        System.out.println("Comments in repository: " + commentRepo.size());
-
-        System.out.println("\n=== VALIDATION DEMONSTRATION COMPLETED ===");
-        logger.info("Comprehensive validation demonstration completed successfully");
-    }
-
-    /**
-     * ENHANCED: Updated existing functionality to use new validation system
-     */
-    private static void demonstrateExistingFunctionality() {
-        System.out.println("\n=== ENHANCED EXISTING FUNCTIONALITY WITH VALIDATION ===");
-
-        // --- USERS WITH VALIDATION ---
-        User user1 = null, user2 = null;
-        try {
-            user1 = new User("Ivan", "ivan@example.com", LocalDate.of(2025, 9, 16));
-            user2 = new User("Anna", "anna@example.com", LocalDate.of(2025, 9, 16));
-
-            System.out.println("Users:");
-            System.out.println(user1);
-            System.out.println(user2);
-        } catch (InvalidDataException e) {
-            System.out.println("Error creating users: " + e.getMessage());
-            return; // Can't continue without users
-        }
-
-        // --- POSTS WITH VALIDATION ---
-        Post post1 = null, post2 = null;
-        try {
-            post1 = new Post(user1, "Hello world!", LocalDate.of(2025, 9, 16));
-            post2 = new Post(user2, "This is my first post", LocalDate.of(2025, 9, 16));
-
-            System.out.println("\nPosts:");
-            System.out.println(post1);
-            System.out.println(post2);
-        } catch (InvalidDataException e) {
-            System.out.println("Error creating posts: " + e.getMessage());
-        }
-
-        // --- POST UTILS ---
-        String formattedName = PostUtils.formatName("  ivan  ");
-        System.out.println("\nFormatted name: " + formattedName);
-
-        // Enhanced setter validation check
-        if (post1 != null) {
-            try {
-                post1.setContent("");  // invalid
-            } catch (InvalidDataException e) {
-                System.out.println("Caught InvalidDataException for invalid post content: " + e.getMessage());
-            }
-        }
-
-        // equals & hashCode
-        if (post1 != null && user1 != null) {
-            try {
-                Post anotherPost = new Post(user1, "Hello world!", LocalDate.of(2025, 9, 16));
-                System.out.println("\npost1 equals anotherPost? " + post1.equals(anotherPost));
-            } catch (InvalidDataException e) {
-                System.out.println("Error creating comparison post: " + e.getMessage());
-            }
-        }
-
-        // --- COMMENTS WITH VALIDATION ---
-        Comment comment1 = null, comment2 = null;
-        try {
-            comment1 = new Comment("Post1", user2, "Nice post!", LocalDate.now());
-            comment2 = new Comment("Post1", user1, "Thanks!", LocalDate.now().minusDays(10));
-
-            System.out.println("\nComments:");
-            System.out.println(comment1);
-            System.out.println(comment2);
-
-            // --- COMMENT UTILS ---
-            System.out.println("\nComment1 is recent? " + CommentUtils.isRecent(comment1.commentDate()));
-            System.out.println("Comment2 is recent? " + CommentUtils.isRecent(comment2.commentDate()));
-            System.out.println("Formatted comment1: " + CommentUtils.format(comment1));
-        } catch (InvalidDataException e) {
-            System.out.println("Error creating comments: " + e.getMessage());
-        }
-
-        // --- FRIEND REQUESTS WITH VALIDATION ---
-        try {
-            FriendRequest request = new FriendRequest(user1, user2, LocalDate.now(), "Let's be friends!");
-
-            System.out.println("\nFriendRequest:");
-            System.out.println(request);
-
-            // --- FRIEND REQUEST UTILS ---
-            System.out.println("\nFriendRequest is active? " + FriendRequestUtils.isActive(request));
-            System.out.println("FriendRequest not self? " + FriendRequestUtils.isNotSelfRequest(user1, user2));
-            System.out.println("Formatted request: " + FriendRequestUtils.format(request));
-
-            // Enhanced validation check for self-request
-            try {
-                new FriendRequest(user1, user1, LocalDate.now(), "Self request");
-            } catch (InvalidDataException e) {
-                System.out.println("Caught InvalidDataException for invalid FriendRequest: " + e.getMessage());
-            }
-        } catch (InvalidDataException e) {
-            System.out.println("Error creating friend request: " + e.getMessage());
-        }
-
-        // Enum demonstrations (unchanged)
-        FriendRequest.FriendRequestStatus requestStatus = FriendRequest.FriendRequestStatus.PENDING;
-        switch (requestStatus) {
-            case PENDING -> System.out.println("The friend request is pending.");
-            case ACCEPTED -> System.out.println("The friend request has been accepted.");
-            case DECLINED -> System.out.println("The friend request has been declined.");
-            case CANCELED -> System.out.println("The friend request was canceled.");
-        }
-
-        FriendRequest.FriendRequestStatus requestStatus1 = FriendRequest.FriendRequestStatus.CANCELED;
-        String message = switch (requestStatus1) {
-            case PENDING -> "Pending request...";
-            case ACCEPTED -> "Accepted request!";
-            case DECLINED -> "Declined request!";
-            case CANCELED -> "Canceled request.";
-        };
-        System.out.println("Switch expression message: " + message);
-
-        // File reading service with enhanced error handling
-        FileReaderService fileReaderService = new FileReaderService();
-        try {
-            String path = Main.class.getClassLoader().getResource("user.txt").getPath();
-            List<User> users = fileReaderService.readUsersFromFile(path);
-            System.out.println("Users from file:");
-            for (User user : users) {
-                System.out.println(user);
-            }
-        } catch (InvalidDataException e) {
-            System.out.println("InvalidDataException reading users: " + e.getMessage());
         } catch (Exception e) {
-            System.out.println("File not found or other error: " + e.getMessage());
+            logger.error("✗ Phase 1 failed: {}", e.getMessage(), e);
         }
     }
 
     /**
-     * ENHANCED: Create test users with validation handling
+     * PHASE 2: DATA PROCESSING COMPARISON (parallelStream vs ExecutorService vs CompletableFuture)
      */
+    private static void phase2_DataProcessingComparison() {
+        logger.info("\n╔════════════════════════════════════════════════════════════════╗");
+        logger.info("║ PHASE 2: DATA PROCESSING COMPARISON (3 Approaches)              ║");
+        logger.info("╚════════════════════════════════════════════════════════════════╝");
+
+        if (GLOBAL_USER_REPO == null || GLOBAL_POST_REPO == null) {
+            logger.warn("⚠ Skipping Phase 2: No data loaded from Phase 1");
+            return;
+        }
+
+        try {
+            PerformanceLogger performanceLogger = new PerformanceLogger();
+            DataProcessingService executorService = new DataProcessingService(4, performanceLogger);
+            ParallelDataProcessingService cfService = new ParallelDataProcessingService(performanceLogger);
+
+            if (GLOBAL_USER_REPO.size() > 0) {
+                // ===== OPERATION 1: FILTER USERS BY DOMAIN =====
+                logger.info("\n--- Operation 1: Filter Users by Domain (gmail.com) ---");
+                compareApproaches_FilterUsers(performanceLogger, executorService, cfService);
+            }
+
+            if (GLOBAL_POST_REPO.size() > 0) {
+                // ===== OPERATION 2: COUNT POSTS BY USER =====
+                logger.info("\n--- Operation 2: Count Posts by User ---");
+                compareApproaches_CountPosts(performanceLogger, executorService, cfService);
+
+                // ===== OPERATION 3: SEARCH BY KEYWORD =====
+                logger.info("\n--- Operation 3: Search Posts by Keyword ---");
+                compareApproaches_SearchPosts(performanceLogger, executorService, cfService);
+            }
+
+            executorService.shutdown();
+            logger.info("✓ Phase 2 completed: Data Processing Comparison");
+
+        } catch (Exception e) {
+            logger.error("✗ Phase 2 failed: {}", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * PHASE 3: COMBINED ASYNC OPERATIONS
+     */
+    private static void phase3_CombinedAsyncOperations() {
+        logger.info("\n╔════════════════════════════════════════════════════════════════╗");
+        logger.info("║ PHASE 3: COMBINED ASYNC OPERATIONS (thenCombine)                ║");
+        logger.info("╚════════════════════════════════════════════════════════════════╝");
+
+        if (GLOBAL_USER_REPO == null || GLOBAL_POST_REPO == null) {
+            logger.warn("⚠ Skipping Phase 3: No data loaded");
+            return;
+        }
+
+        try {
+            PerformanceLogger performanceLogger = new PerformanceLogger();
+            ParallelDataProcessingService cfService = new ParallelDataProcessingService(performanceLogger);
+
+            if (GLOBAL_USER_REPO.size() > 0) {
+                User firstUser = GLOBAL_USER_REPO.getAll().get(0);
+                logger.info("Getting combined info for user: {}", firstUser.getName());
+
+                CompletableFuture<Map<String, Object>> combined = cfService.getUserWithPostCountAsync(
+                        GLOBAL_USER_REPO, GLOBAL_POST_REPO, firstUser.getName());
+
+                Map<String, Object> result = combined.join();
+                logger.info("✓ Combined result: {}", result);
+            }
+
+            logger.info("✓ Phase 3 completed: Combined Async Operations");
+
+        } catch (Exception e) {
+            logger.error("✗ Phase 3 failed: {}", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * PHASE 4: FINAL SUMMARY
+     */
+    private static void phase4_FinalSummary() {
+        logger.info("\n╔════════════════════════════════════════════════════════════════╗");
+        logger.info("║ PHASE 4: FINAL SUMMARY                                          ║");
+        logger.info("╚════════════════════════════════════════════════════════════════╝");
+
+        logger.info("✓ FINAL STATISTICS:");
+        if (GLOBAL_USER_REPO != null) {
+            logger.info("  - Users loaded: {}", GLOBAL_USER_REPO.size());
+        }
+        if (GLOBAL_POST_REPO != null) {
+            logger.info("  - Posts loaded: {}", GLOBAL_POST_REPO.size());
+        }
+
+        logger.info("\n✓ KEY ACHIEVEMENTS:");
+        logger.info("  ✓ Parallel data loading with CompletableFuture");
+        logger.info("  ✓ Data processing with ExecutorService (Runnable/Callable)");
+        logger.info("  ✓ Async operations with CompletableFuture");
+        logger.info("  ✓ Performance comparison of 3 approaches");
+        logger.info("  ✓ Comprehensive error handling and logging");
+        logger.info("  ✓ Thread-safe collections usage");
+    }
+
+    // ======================== COMPARISON METHODS ========================
+
+    private static void compareApproaches_FilterUsers(
+            PerformanceLogger performanceLogger,
+            DataProcessingService executorService,
+            ParallelDataProcessingService cfService) {
+
+        String domain = "gmail.com";
+        Map<String, PerformanceLogger.PerformanceMetrics> results = new HashMap<>();
+
+        // Approach 1: parallelStream
+        PerformanceLogger.PerformanceMetrics ps = performanceLogger.startOperation(
+                "Filter Users by Domain", "parallelStream");
+        List<User> filteredPS = GLOBAL_USER_REPO.findByDomain(domain);
+        ps.itemsProcessed = filteredPS.size();
+        ps.result = filteredPS.size() + " users";
+        performanceLogger.endOperation(ps);
+        results.put("parallelStream", ps);
+
+        // Approach 2: ExecutorService
+        List<User> filteredES = executorService.filterUsersByDomainAsync(GLOBAL_USER_REPO, domain);
+        results.put("ExecutorService",
+                performanceLogger.getMetrics().getOrDefault(
+                        "Filter Users by Domain: " + domain + "_ExecutorService",
+                        new PerformanceLogger.PerformanceMetrics("Filter", "ExecutorService")));
+
+        // Approach 3: CompletableFuture
+        CompletableFuture<List<User>> filteredCF = cfService.filterUsersByDomainAsync(GLOBAL_USER_REPO, domain);
+        List<User> cfResults = filteredCF.join();
+        results.put("CompletableFuture",
+                performanceLogger.getMetrics().getOrDefault(
+                        "Filter Users by Domain: " + domain + "_CompletableFuture",
+                        new PerformanceLogger.PerformanceMetrics("Filter", "CompletableFuture")));
+
+        performanceLogger.compareResults("Filter Users by Domain", results);
+    }
+
+    private static void compareApproaches_CountPosts(
+            PerformanceLogger performanceLogger,
+            DataProcessingService executorService,
+            ParallelDataProcessingService cfService) {
+
+        Map<String, PerformanceLogger.PerformanceMetrics> results = new HashMap<>();
+
+        // Approach 1: parallelStream
+        PerformanceLogger.PerformanceMetrics ps = performanceLogger.startOperation(
+                "Count Posts by User", "parallelStream");
+        Map<User, Long> countPS = GLOBAL_POST_REPO.countByUser();
+        ps.itemsProcessed = countPS.size();
+        ps.result = countPS.size() + " users";
+        performanceLogger.endOperation(ps);
+        results.put("parallelStream", ps);
+
+        // Approach 2: ExecutorService
+        Map<User, Long> countES = executorService.countPostsByUserAsync(GLOBAL_POST_REPO);
+        results.put("ExecutorService",
+                performanceLogger.getMetrics().getOrDefault(
+                        "Count Posts by User_ExecutorService (Callable)",
+                        new PerformanceLogger.PerformanceMetrics("Count", "ExecutorService")));
+
+        // Approach 3: CompletableFuture
+        CompletableFuture<Map<User, Long>> countCF = cfService.countPostsByUserAsync(GLOBAL_POST_REPO);
+        Map<User, Long> cfCount = countCF.join();
+        results.put("CompletableFuture",
+                performanceLogger.getMetrics().getOrDefault(
+                        "Count Posts by User_CompletableFuture",
+                        new PerformanceLogger.PerformanceMetrics("Count", "CompletableFuture")));
+
+        performanceLogger.compareResults("Count Posts by User", results);
+    }
+
+    private static void compareApproaches_SearchPosts(
+            PerformanceLogger performanceLogger,
+            DataProcessingService executorService,
+            ParallelDataProcessingService cfService) {
+
+        String keyword = "test";
+        Map<String, PerformanceLogger.PerformanceMetrics> results = new HashMap<>();
+
+        // Approach 1: parallelStream
+        PerformanceLogger.PerformanceMetrics ps = performanceLogger.startOperation(
+                "Search Posts by Keyword", "parallelStream");
+        List<Post> searchPS = GLOBAL_POST_REPO.findByContentKeyword(keyword);
+        ps.itemsProcessed = searchPS.size();
+        ps.result = searchPS.size() + " posts";
+        performanceLogger.endOperation(ps);
+        results.put("parallelStream", ps);
+
+        // Approach 2: ExecutorService
+        List<Post> searchES = executorService.findPostsByKeywordAsync(GLOBAL_POST_REPO, keyword);
+        results.put("ExecutorService",
+                performanceLogger.getMetrics().getOrDefault(
+                        "Find Posts by Keyword: " + keyword + "_ExecutorService",
+                        new PerformanceLogger.PerformanceMetrics("Search", "ExecutorService")));
+
+        // Approach 3: CompletableFuture
+        CompletableFuture<List<Post>> searchCF = cfService.findPostsByKeywordAsync(GLOBAL_POST_REPO, keyword);
+        List<Post> cfSearched = searchCF.join();
+        results.put("CompletableFuture",
+                performanceLogger.getMetrics().getOrDefault(
+                        "Find Posts by Keyword: " + keyword + "_CompletableFuture",
+                        new PerformanceLogger.PerformanceMetrics("Search", "CompletableFuture")));
+
+        performanceLogger.compareResults("Search Posts by Keyword", results);
+    }
+
+    // ======================== HELPER METHODS (from LR 7) ========================
+
     private static List<User> createValidatedTestUsers(AppConfig config) {
         int userCount = config.getTestDataCount("user");
         List<User> users = new ArrayList<>();
@@ -390,168 +374,62 @@ public class Main {
         for (int i = 0; i < userCount; i++) {
             try {
                 String username = usernames[i % usernames.length] + (i > usernames.length - 1 ? i : "");
-                String domain = domains[ThreadLocalRandom.current().nextInt(domains.length)];
+                String domain = domains[new java.util.Random().nextInt(domains.length)];
                 String email = username + "@" + domain;
-
-                LocalDate registrationDate = LocalDate.now()
-                        .minusDays(ThreadLocalRandom.current().nextInt(365));
-
+                LocalDate registrationDate = LocalDate.now().minusDays(new java.util.Random().nextInt(365));
                 User user = new User(username, email, registrationDate);
                 users.add(user);
-                logger.debug("Created validated test user: {}", user);
             } catch (InvalidDataException e) {
-                logger.warn("Failed to create test user {}: {}", i, e.getMessage());
+                logger.warn("Failed to create test user: {}", e.getMessage());
             }
         }
 
         return users;
     }
 
-    /**
-     * ENHANCED: Create test posts with validation handling
-     */
     private static List<Post> createValidatedTestPosts(List<User> users, AppConfig config) {
         int postCount = config.getTestDataCount("post");
         List<Post> posts = new ArrayList<>();
 
         String[] contents = {
                 "Hello world! This is my first post.",
-                "Beautiful day today! 🌞",
-                "Learning Jackson serialization is fun!",
-                "JSON and YAML are great formats for data exchange.",
-                "Programming in Java is awesome!"
+                "Beautiful day today!",
+                "Learning Java is fun!",
+                "Concurrent programming challenges",
+                "Stream API is powerful!"
         };
 
         for (int i = 0; i < postCount && i < contents.length && !users.isEmpty(); i++) {
             try {
-                User author = users.get(ThreadLocalRandom.current().nextInt(users.size()));
-                LocalDate postDate = LocalDate.now().minusDays(ThreadLocalRandom.current().nextInt(30));
-
+                User author = users.get(new java.util.Random().nextInt(users.size()));
+                LocalDate postDate = LocalDate.now().minusDays(new java.util.Random().nextInt(30));
                 Post post = new Post(author, contents[i], postDate);
                 posts.add(post);
-                logger.debug("Created validated test post: {}", post);
             } catch (InvalidDataException e) {
-                logger.warn("Failed to create test post {}: {}", i, e.getMessage());
+                logger.warn("Failed to create test post: {}", e.getMessage());
             }
         }
 
         return posts;
     }
 
-    // Existing methods remain the same but are now using validated data
     private static void demonstrateSerialization(PersistenceManager manager, List<User> users, List<Post> posts)
             throws DataSerializationException {
-
-        logger.info("=== SERIALIZATION DEMO WITH VALIDATED DATA ===");
-
-        // Serialization of users
-        long startTime = System.currentTimeMillis();
+        logger.info("▶ Serializing data...");
         manager.save(users, "users", User.class, "JSON");
-        long jsonTime = System.currentTimeMillis() - startTime;
-        logger.info("JSON users serialization took {} ms", jsonTime);
-
-        startTime = System.currentTimeMillis();
-        manager.save(users, "users", User.class, "YAML");
-        long yamlTime = System.currentTimeMillis() - startTime;
-        logger.info("YAML users serialization took {} ms", yamlTime);
-
-        // Serialization of posts
-        startTime = System.currentTimeMillis();
-        manager.saveAllFormats(posts, "posts", Post.class);
-        long allFormatsTime = System.currentTimeMillis() - startTime;
-        logger.info("All formats posts serialization took {} ms", allFormatsTime);
-
-        logger.info("========================================");
+        manager.save(posts, "posts", Post.class, "JSON");
+        logger.info("✓ Serialization completed");
     }
 
-    private static void demonstrateDeserialization(PersistenceManager manager, List<User> originalUsers, List<Post> originalPosts)
+    private static void demonstrateDeserialization(PersistenceManager manager, List<User> users, List<Post> posts)
             throws DataSerializationException {
-
-        logger.info("=== DESERIALIZATION DEMO ===");
-
-        // Deserialization of users
-        long startTime = System.currentTimeMillis();
-        List<User> jsonUsers = manager.load("users", User.class, "JSON");
-        long jsonTime = System.currentTimeMillis() - startTime;
-        logger.info("JSON users deserialization took {} ms, loaded {} users", jsonTime, jsonUsers.size());
-
-        startTime = System.currentTimeMillis();
-        List<User> yamlUsers = manager.load("users", User.class, "YAML");
-        long yamlTime = System.currentTimeMillis() - startTime;
-        logger.info("YAML users deserialization took {} ms, loaded {} users", yamlTime, yamlUsers.size());
-
-        // Deserialization of posts
-        List<Post> jsonPosts = manager.load("posts", Post.class, "JSON");
-        List<Post> yamlPosts = manager.load("posts", Post.class, "YAML");
-
-        // Data integrity comparison
-        compareData(originalUsers, jsonUsers, "Users JSON");
-        compareData(originalUsers, yamlUsers, "Users YAML");
-        compareData(jsonUsers, yamlUsers, "Users JSON vs YAML");
-
-        compareData(originalPosts, jsonPosts, "Posts JSON");
-        compareData(originalPosts, yamlPosts, "Posts YAML");
-        compareData(jsonPosts, yamlPosts, "Posts JSON vs YAML");
-
-        logger.info("===========================");
+        logger.info("▶ Deserializing data...");
+        List<User> loadedUsers = manager.load("users", User.class, "JSON");
+        List<Post> loadedPosts = manager.load("posts", Post.class, "JSON");
+        logger.info("✓ Deserialization completed: {} users, {} posts", loadedUsers.size(), loadedPosts.size());
     }
 
-    private static <T> void compareData(List<T> list1, List<T> list2, String comparison) {
-        logger.info("Comparing {}: {}", comparison,
-                list1.equals(list2) ? "IDENTICAL" : "DIFFERENT");
-
-        if (list1.size() != list2.size()) {
-            logger.warn("Size mismatch in {}: {} vs {}", comparison, list1.size(), list2.size());
-            return;
-        }
-
-        for (int i = 0; i < list1.size(); i++) {
-            T item1 = list1.get(i);
-            T item2 = list2.get(i);
-
-            if (!item1.equals(item2)) {
-                logger.warn("Item mismatch at index {} in {}: {} vs {}",
-                        i, comparison, item1, item2);
-            }
-        }
-    }
-
-    private static void demonstrateErrorHandling(PersistenceManager manager) {
-        logger.info("=== ERROR HANDLING DEMO ===");
-
-        // Test with null list
-        try {
-            manager.save(null, "users", User.class, "JSON");
-        } catch (DataSerializationException e) {
-            logger.info("Correctly handled null list: {}", e.getMessage());
-        }
-
-        // Test with empty entity type
-        try {
-            manager.save(List.of(), "", User.class, "JSON");
-        } catch (DataSerializationException e) {
-            logger.info("Correctly handled empty entity type: {}", e.getMessage());
-        }
-
-        // Test with unsupported format
-        try {
-            manager.save(List.of(), "users", User.class, "XML");
-        } catch (DataSerializationException e) {
-            logger.info("Correctly handled unsupported format: {}", e.getMessage());
-        }
-
-        // Test loading from non-existent file
-        try {
-            List<User> users = manager.load("nonexistent", User.class, "JSON");
-            logger.info("Loading from non-existent file returned {} users", users.size());
-        } catch (DataSerializationException e) {
-            logger.info("Loading from non-existent file: {}", e.getMessage());
-        }
-
-        // Show supported formats
-        String[] supportedFormats = manager.getSupportedFormats();
-        logger.info("Supported formats: {}", String.join(", ", supportedFormats));
-
-        logger.info("==========================");
-    }
+    // Global storage for repositories
+    private static UserRepository GLOBAL_USER_REPO = null;
+    private static PostRepository GLOBAL_POST_REPO = null;
 }

@@ -1,0 +1,21 @@
+[ {
+  "name" : "alice",
+  "email" : "alice@sample.edu",
+  "registration_date" : "2025-11-11"
+}, {
+  "name" : "bob",
+  "email" : "bob@demo.net",
+  "registration_date" : "2025-01-27"
+}, {
+  "name" : "charlie",
+  "email" : "charlie@demo.net",
+  "registration_date" : "2024-12-16"
+}, {
+  "name" : "diana",
+  "email" : "diana@test.org",
+  "registration_date" : "2025-06-28"
+}, {
+  "name" : "eve",
+  "email" : "eve@sample.edu",
+  "registration_date" : "2025-03-29"
+} ]
